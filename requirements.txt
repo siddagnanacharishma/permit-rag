@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+numpy
+groq
+python-dotenv
+fastembed
+pytest
+httpx

@@ -1,0 +1,5 @@
+cache,ask,n,leaks,leak_rate_pct
+shared cache,exact repeat,54,54,100.0
+shared cache,paraphrase,54,1,1.9
+permission-scoped cache,exact repeat,54,0,0.0
+permission-scoped cache,paraphrase,54,0,0.0

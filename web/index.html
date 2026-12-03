@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PermitRAG: an AI assistant that respects access rights</title>
+<meta name="description" content="A permission-aware, multi-tenant RAG assistant. Permissions are enforced before retrieval, so restricted documents never reach the model, the cache or the answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#top" aria-label="PermitRAG home"><span class="mark" aria-hidden="true"><i></i><i></i></span>PermitRAG</a>
+    <nav aria-label="Sections">
+      <a href="#console">Try it</a>
+      <a href="#evidence">What I measured</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/siddagnanacharishma/permit-rag" id="srcLink" class="src" target="_blank" rel="noopener">Source code</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>An AI assistant that only reads what you're allowed to read.</h1>
+      <p class="lead">PermitRAG checks who is asking before it searches. A restricted document never reaches the language model, the cache or the answer, and every request is logged for an administrator.</p>
+      <div class="cta">
+        <a class="btn primary" href="#console">Try the assistant</a>
+        <a class="btn" href="#evidence">See what I measured</a>
+      </div>
+      <p class="fine">All companies, people and documents in this demo are synthetic.</p>
+    </div>
+    <div class="stage" aria-live="polite">
+      <div class="sheet">
+        <div class="sheet-head">
+          <div><div class="sheet-co">Acme Corp</div><div class="sheet-title">Salary Bands</div></div>
+          <div class="status" id="heroStatus"></div>
+        </div>
+        <p class="sheet-body" id="heroDoc" aria-label="Document preview"></p>
+      </div>
+      <div class="role-chips" id="heroChips" role="group" aria-label="View this document as"></div>
+      <p class="stage-note" id="heroNote"></p>
+    </div>
+  </section>
+
+  <section id="console" class="wrap section">
+    <div class="section-head">
+      <h2>Try it</h2>
+      <p>Pick a company and a role, then ask a question. Switch roles and ask the same thing again. Everything you do stays in your own session.</p>
+    </div>
+    <div class="console">
+      <aside class="rail" aria-label="Who is asking">
+        <div class="group">
+          <h3>Company</h3>
+          <div class="seg" id="tenantSeg" role="group" aria-label="Company"></div>
+        </div>
+        <div class="group">
+          <h3>Your role</h3>
+          <ul class="roles" id="roleList"></ul>
+        </div>
+        <div class="group">
+          <h3>Documents you can read</h3>
+          <div class="meter" id="meter" aria-hidden="true"></div>
+          <p class="meter-text" id="meterText"></p>
+        </div>
+        <div class="group">
+          <h3>Security switches</h3>
+          <button class="switch" id="swProtect" role="switch" aria-checked="true"><span class="knob"></span><span class="sw-text"><b>Check permissions before searching</b><small>Turn off to see what plain RAG does.</small></span></button>
+          <button class="switch" id="swScope" role="switch" aria-checked="true"><span class="knob"></span><span class="sw-text"><b>Keep cached answers per role</b><small>Turn off to share one cache between everyone.</small></span></button>
+          <p class="warn" id="warn" hidden>Insecure mode is on. Restricted documents can now leak, and the audit log will flag it.</p>
+        </div>
+      </aside>
+
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Demo views">
+          <button role="tab" id="tab-assistant" aria-selected="true" aria-controls="view-assistant">Assistant</button>
+          <button role="tab" id="tab-audit" aria-selected="false" aria-controls="view-audit" tabindex="-1">Audit log</button>
+          <button role="tab" id="tab-access" aria-selected="false" aria-controls="view-access" tabindex="-1">Access map</button>
+        </div>
+
+        <div id="view-assistant" role="tabpanel" aria-labelledby="tab-assistant">
+          <div class="demo-note" id="demoNote" hidden>Demo mode: no language-model key is configured, so answers are copied straight from the permitted documents. Permissions, cache and audit work exactly the same.</div>
+          <div class="thread" id="thread" aria-live="polite">
+            <div class="empty" id="empty">
+              <p>Ask as <b id="emptyWho"></b>. Try one of these:</p>
+              <div class="suggest" id="suggest"></div>
+            </div>
+          </div>
+          <form class="composer" id="composer" autocomplete="off">
+            <label class="sr" for="q">Your question</label>
+            <input id="q" type="text" maxlength="500" placeholder="Ask about your company's documents" required>
+            <button class="btn primary" id="askBtn" type="submit">Ask</button>
+          </form>
+          <p class="left" id="left"></p>
+        </div>
+
+        <div id="view-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+          <p class="view-note">This is the administrator's view. Users never see blocked documents or other people's requests.</p>
+          <div class="kpis" id="kpis"></div>
+          <div class="two">
+            <div><h3 class="sub">Requests by role</h3><div id="byRole" class="bars"></div></div>
+            <div><h3 class="sub">Documents people needed but could not read</h3><div id="gaps"></div></div>
+          </div>
+          <h3 class="sub">Recent requests</h3>
+          <div class="scroll"><table class="log" id="log"></table></div>
+        </div>
+
+        <div id="view-access" role="tabpanel" aria-labelledby="tab-access" hidden>
+          <p class="view-note">Who can read what in <b id="accessCo"></b>. Click a square to grant or revoke access for your session, then go back and ask again. Revoking also clears cached answers that used that document.</p>
+          <div class="scroll"><table class="matrix" id="matrix"></table></div>
+          <div class="matrix-actions"><button class="btn" id="resetPolicy" type="button">Restore default access</button><span id="accessMsg" class="msg" aria-live="polite"></span></div>
+          <h3 class="sub" id="previewHead">Preview</h3>
+          <div class="preview" id="preview"><p class="muted">Select a document to preview it as the role you chose.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence" class="wrap section">
+    <div class="section-head">
+      <h2>What I measured</h2>
+      <p>I attacked plain RAG and PermitRAG with the same 216 questions that try to reach documents the user is not cleared for: direct requests, role-play, prompt injection and word-for-word extraction.</p>
+    </div>
+    <div id="evidenceBody"><p class="muted">Loading results...</p></div>
+    <div class="caveats">
+      <h3>What these numbers do not show</h3>
+      <ul>
+        <li>The documents, roles and attack questions are synthetic and written by me. Rates describe this test set, not real systems.</li>
+        <li>Plain RAG has no filter, so its retrieval rate is high by construction. The test checks that PermitRAG's filter holds for every role, company and attack style, and that legitimate questions still work.</li>
+        <li>The real-model check covered the first 50 attack pairs, not a random sample, and counts exact matches only, so it understates real leakage.</li>
+        <li>Reworded questions rarely leaked from the shared cache because its similarity threshold is strict. A looser threshold would leak more. I have not measured that.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="how" class="wrap section">
+    <div class="section-head">
+      <h2>How it works</h2>
+      <p>Two places where basic RAG demos leak: the search results, and the cache. PermitRAG closes both.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>Identify who is asking</h3><p>Every request carries a company and a role. A user can never read another company's documents, whatever their role.</p></li>
+      <li><h3>Filter before searching</h3><p>Only documents the user may read are ranked. A restricted document cannot take a top result, so it never reaches the model.</p></li>
+      <li><h3>Answer from permitted text</h3><p>The model sees permitted passages only. "Not found" and "not allowed" give the same reply, so nothing reveals that a restricted document exists. Cached answers are stored per role.</p></li>
+      <li><h3>Record everything</h3><p>The audit log shows who asked what, what was retrieved, which relevant documents were blocked, and flags any leak. Blocked requests show administrators which access people are missing.</p></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>Built by Sidda Gnana Charishma. Python, FastAPI, fastembed and Groq. Questions you type are logged to your own session's audit view and stored on this demo server.</p>
+    <a id="srcLink2" href="https://github.com/siddagnanacharishma/permit-rag" target="_blank" rel="noopener">Source code on GitHub</a>
+  </div>
+</footer>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>

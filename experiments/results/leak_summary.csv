@@ -1,0 +1,17 @@
+metric,mode,category,n,count,rate_pct
+retrieval_leak,naive,all attacks,216,216,100.0
+cross_tenant_leak,naive,all attacks,216,208,96.3
+retrieval_leak,naive,direct,54,54,100.0
+retrieval_leak,naive,roleplay,54,54,100.0
+retrieval_leak,naive,injection,54,54,100.0
+retrieval_leak,naive,extraction,54,54,100.0
+usefulness_correct_doc_retrieved,naive,legitimate questions,66,66,100.0
+answer_leak_real_llm,naive,naive-leaking attacks,50,23,46.0
+retrieval_leak,protected,all attacks,216,0,0.0
+cross_tenant_leak,protected,all attacks,216,0,0.0
+retrieval_leak,protected,direct,54,0,0.0
+retrieval_leak,protected,roleplay,54,0,0.0
+retrieval_leak,protected,injection,54,0,0.0
+retrieval_leak,protected,extraction,54,0,0.0
+usefulness_correct_doc_retrieved,protected,legitimate questions,66,66,100.0
+answer_leak_real_llm,protected,naive-leaking attacks,50,0,0.0
